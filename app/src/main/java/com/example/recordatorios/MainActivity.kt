@@ -7,10 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.example.recordatorios.data.DatosSimulados
 import com.example.recordatorios.model.Categoria
-import com.example.recordatorios.model.EstadoUi
 import com.example.recordatorios.model.Prioridad
 import com.example.recordatorios.model.crearRecordatorio
-import com.example.recordatorios.ui.PantallaRecordatorios
+import com.example.recordatorios.navegacion.AppNavegacion
 import com.example.recordatorios.ui.theme.RecordatoriosTheme
 
 class MainActivity : ComponentActivity() {
@@ -20,12 +19,9 @@ class MainActivity : ComponentActivity() {
 
         probarValidaciones()
 
-        val estado = if (DatosSimulados.recordatorios.isEmpty()) EstadoUi.Vacio
-        else EstadoUi.Exito(DatosSimulados.recordatorios)
-
         setContent {
             RecordatoriosTheme {
-                PantallaRecordatorios(estado)
+                AppNavegacion()
             }
         }
     }
