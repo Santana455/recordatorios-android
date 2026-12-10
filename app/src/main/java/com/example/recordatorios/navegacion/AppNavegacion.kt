@@ -6,6 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.recordatorios.ui.ajustes.AjustesScreen
 import com.example.recordatorios.ui.crear.CrearScreen
 import com.example.recordatorios.ui.detalle.DetalleScreen
 import com.example.recordatorios.ui.lista.ListaScreen
@@ -15,7 +16,10 @@ object Rutas {
     const val CREAR = "crear"
     const val ARG_ID = "id"
     const val DETALLE = "detalle/{$ARG_ID}"
+    const val EDITAR = "editar/{$ARG_ID}"
+    const val AJUSTES = "ajustes"
     fun detalle(id: Int) = "detalle/$id"
+    fun editar(id: Int) = "editar/$id"
 }
 
 @Composable
@@ -28,7 +32,8 @@ fun AppNavegacion() {
         composable(Rutas.LISTA) {
             ListaScreen(
                 onCrearRecordatorio = { navController.navigate(Rutas.CREAR) },
-                onRecordatorioClick = { id -> navController.navigate(Rutas.detalle(id)) }
+                onRecordatorioClick = { id -> navController.navigate(Rutas.detalle(id)) },
+                onAjustes = { navController.navigate(Rutas.AJUSTES) }
             )
         }
 
@@ -40,10 +45,27 @@ fun AppNavegacion() {
         }
 
         composable(
+            route = Rutas.EDITAR,
+            arguments = listOf(navArgument(Rutas.ARG_ID) { type = NavType.IntType })
+        ) {
+            CrearScreen(
+                onGuardar = { navController.popBackStack() },
+                onCancelar = { navController.popBackStack() }
+            )
+        }
+
+        composable(
             route = Rutas.DETALLE,
             arguments = listOf(navArgument(Rutas.ARG_ID) { type = NavType.IntType })
         ) {
-            DetalleScreen(onVolver = { navController.popBackStack() })
+            DetalleScreen(
+                onVolver = { navController.popBackStack() },
+                onEditar = { id -> navController.navigate(Rutas.editar(id)) }
+            )
+        }
+
+        composable(Rutas.AJUSTES) {
+            AjustesScreen(onVolver = { navController.popBackStack() })
         }
     }
 }

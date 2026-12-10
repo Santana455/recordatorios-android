@@ -54,7 +54,7 @@ fun CrearScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Nuevo recordatorio") },
+                title = { Text(if (uiState.esEdicion) "Editar recordatorio" else "Nuevo recordatorio") },
                 navigationIcon = {
                     TextButton(onClick = onCancelar, enabled = !uiState.enviando) { Text("Volver") }
                 }

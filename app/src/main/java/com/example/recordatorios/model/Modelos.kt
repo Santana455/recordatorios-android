@@ -1,11 +1,18 @@
 package com.example.recordatorios.model
 
+// =====================================================================
+// MODELOS DE DOMINIO: los usa la interfaz y los ViewModel.
+// No dependen de Room (entidades) ni de Retrofit (DTO).
+// =====================================================================
+
+// ---------- Prioridad (sealed class) ----------
 sealed class Prioridad(val nombre: String, val nivel: Int) {
     data object Alta : Prioridad("Alta", 3)
     data object Media : Prioridad("Media", 2)
     data object Baja : Prioridad("Baja", 1)
 }
 
+// ---------- Estado del recordatorio (sealed class) ----------
 sealed class EstadoRecordatorio(val nombre: String) {
     data object Pendiente : EstadoRecordatorio("Pendiente")
     data object Completado : EstadoRecordatorio("Completado")
@@ -16,6 +23,14 @@ sealed class EstadoRecordatorio(val nombre: String) {
     }
 }
 
+// ---------- Estado de sincronización con el servidor ----------
+enum class EstadoSync {
+    PENDIENTE,      // guardado en el teléfono, falta enviarlo
+    SINCRONIZADO,   // confirmado por el servidor
+    ERROR           // el último intento falló; se volverá a intentar
+}
+
+// ---------- Estado de la pantalla (Actividad 1) ----------
 sealed class EstadoUi {
     data object Cargando : EstadoUi()
     data object Vacio : EstadoUi()
@@ -23,29 +38,41 @@ sealed class EstadoUi {
     data class Error(val mensaje: String) : EstadoUi()
 }
 
-data class Categoria(val id: Int, val nombre: String) {
+// ---------- Categoría (data class inmutable) ----------
+data class Categoria(
+    val id: Int,
+    val nombre: String
+) {
     init {
         require(id > 0) { "El id de la categoría debe ser mayor a 0" }
         require(nombre.isNotBlank()) { "La categoría debe tener nombre" }
     }
 }
 
-data class Ubicacion(val nombre: String, val latitud: Double, val longitud: Double) {
+// ---------- Ubicación opcional (para módulos siguientes) ----------
+data class Ubicacion(
+    val nombre: String,
+    val latitud: Double,
+    val longitud: Double
+) {
     init {
         require(latitud in -90.0..90.0) { "Latitud fuera de rango" }
         require(longitud in -180.0..180.0) { "Longitud fuera de rango" }
     }
 }
 
+// ---------- Recordatorio (data class inmutable) ----------
 data class Recordatorio(
     val id: Int,
     val titulo: String,
     val categoria: Categoria,
     val prioridad: Prioridad,
     val estado: EstadoRecordatorio = EstadoRecordatorio.Pendiente,
-    val descripcion: String? = null,
-    val fechaLimite: String? = null,   // formato AAAA-MM-DD
-    val ubicacion: Ubicacion? = null
+    val descripcion: String? = null,   // opcional
+    val fechaLimite: String? = null,   // opcional, formato "AAAA-MM-DD"
+    val ubicacion: Ubicacion? = null,  // opcional
+    val estadoSync: EstadoSync = EstadoSync.SINCRONIZADO,
+    val ultimoErrorSync: String? = null
 ) {
     init {
         require(id > 0) { "El id debe ser mayor a 0" }
@@ -60,6 +87,7 @@ data class Recordatorio(
     }
 }
 
+// Crea un recordatorio sin que la app se caiga si los datos son inválidos
 fun crearRecordatorio(
     id: Int,
     titulo: String,

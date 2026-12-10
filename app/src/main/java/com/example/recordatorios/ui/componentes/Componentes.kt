@@ -21,6 +21,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.recordatorios.data.DatosSimulados
 import com.example.recordatorios.model.EstadoRecordatorio
+import com.example.recordatorios.model.EstadoSync
 import com.example.recordatorios.model.Recordatorio
 
 // ---------- Tarjeta reutilizable de un recordatorio ----------
@@ -71,8 +73,25 @@ fun TarjetaRecordatorio(
                 "Estado: ${textoEstado(recordatorio.estado)}",
                 style = MaterialTheme.typography.bodySmall
             )
+            EtiquetaSync(recordatorio.estadoSync)
         }
     }
+}
+
+/** Indica si el registro ya está en el servidor, pendiente o con error. */
+@Composable
+fun EtiquetaSync(estado: EstadoSync, modifier: Modifier = Modifier) {
+    val (texto, color) = when (estado) {
+        EstadoSync.SINCRONIZADO -> "Sincronizado" to Color(0xFF2E7D32)
+        EstadoSync.PENDIENTE -> "Pendiente de sincronizar" to Color(0xFFEF6C00)
+        EstadoSync.ERROR -> "Error al sincronizar (se reintentará)" to MaterialTheme.colorScheme.error
+    }
+    Text(
+        texto,
+        color = color,
+        style = MaterialTheme.typography.labelMedium,
+        modifier = modifier.padding(top = 4.dp)
+    )
 }
 
 @Composable
@@ -85,6 +104,44 @@ fun textoEstado(estado: EstadoRecordatorio): String = when (estado) {
     is EstadoRecordatorio.Pendiente -> "Pendiente"
     is EstadoRecordatorio.Completado -> "Completado"
     is EstadoRecordatorio.Vencido -> "Vencido (${estado.diasAtraso} días)"
+}
+
+// ---------- Barra con el estado de conexión y sincronización ----------
+@Composable
+fun BarraSincronizacion(
+    hayConexion: Boolean,
+    pendientes: Int,
+    mensaje: String?,
+    esError: Boolean,
+    enCurso: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val fondo = when {
+        !hayConexion -> MaterialTheme.colorScheme.errorContainer
+        esError -> MaterialTheme.colorScheme.tertiaryContainer
+        else -> MaterialTheme.colorScheme.secondaryContainer
+    }
+    Surface(color = fondo, modifier = modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (enCurso) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                Text(
+                    (if (hayConexion) "En línea" else "Sin conexión (modo offline)") +
+                        " · Pendientes: $pendientes",
+                    style = MaterialTheme.typography.labelLarge
+                )
+                if (mensaje != null) {
+                    Text(mensaje, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
 }
 
 // ---------- Componente para carga, vacío o error ----------
@@ -155,7 +212,7 @@ fun CampoTexto(
     )
 }
 
-// ---------- Selector controlado (categoría / prioridad) ----------
+// ---------- Selector controlado (categoría / prioridad / preferencias) ----------
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun <T> SelectorOpciones(
@@ -166,7 +223,8 @@ fun <T> SelectorOpciones(
     onSeleccionar: (T) -> Unit,
     modifier: Modifier = Modifier,
     mensajeError: String? = null,
-    habilitado: Boolean = true
+    habilitado: Boolean = true,
+    mostrarObligatorio: Boolean = true
 ) {
     Column(modifier.fillMaxWidth()) {
         Text(titulo, style = MaterialTheme.typography.labelLarge)
@@ -187,7 +245,7 @@ fun <T> SelectorOpciones(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.semantics { error(mensajeError) }
             )
-        } else if (seleccionada == null) {
+        } else if (seleccionada == null && mostrarObligatorio) {
             Text("Obligatorio: elige una opción", style = MaterialTheme.typography.bodySmall)
         }
     }

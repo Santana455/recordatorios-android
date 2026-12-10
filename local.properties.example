@@ -1,0 +1,10 @@
+## Archivo de EJEMPLO. Copia estas líneas al final de tu local.properties
+## (local.properties no se sube a Git; este ejemplo sí).
+## No pongas aquí contraseñas ni tokens reales.
+
+# URL base del servicio de recordatorios (debe terminar en "/")
+api.baseUrl=https://api.recordatorios.example/
+
+# true  = usa el servidor simulado incluido en la app (no necesita internet real)
+# false = envía las peticiones a la URL de arriba (servidor real)
+api.usarServidorSimulado=true

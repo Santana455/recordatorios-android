@@ -4,15 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.recordatorios.data.ModoSimulacion
+import com.example.recordatorios.data.EstadoSincronizacion
 import com.example.recordatorios.data.RecordatorioRepository
 import com.example.recordatorios.data.ServiceLocator
 import com.example.recordatorios.model.Recordatorio
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,8 +33,10 @@ class ListaViewModel(
     private val _uiState = MutableStateFlow<ListaUiState>(ListaUiState.Cargando)
     val uiState: StateFlow<ListaUiState> = _uiState.asStateFlow()
 
-    private val _falloGuardado = MutableStateFlow(repositorio.fallarGuardado)
-    val falloGuardado: StateFlow<Boolean> = _falloGuardado.asStateFlow()
+    val hayConexion: StateFlow<Boolean> = repositorio.hayConexion
+    val estadoSync: StateFlow<EstadoSincronizacion> = repositorio.estadoSincronizacion
+    val pendientes: StateFlow<Int> = repositorio.cantidadPendientes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private var trabajoCarga: Job? = null
 
@@ -40,18 +44,20 @@ class ListaViewModel(
         cargar()
     }
 
+    /** Observa Room a través del repositorio: cualquier cambio en la base llega solo. */
     fun cargar() {
         trabajoCarga?.cancel()
         trabajoCarga = viewModelScope.launch {
             _uiState.update { ListaUiState.Cargando }
             repositorio.observarRecordatorios()
                 .catch { e ->
-                    _uiState.update { ListaUiState.Error(e.message ?: "Ocurrió un error inesperado.") }
+                    _uiState.update {
+                        ListaUiState.Error("No se pudieron leer los recordatorios guardados: ${e.message}")
+                    }
                 }
                 .collect { lista ->
                     _uiState.update {
-                        if (lista.isEmpty()) ListaUiState.Vacio
-                        else ListaUiState.ConDatos(lista.sortedByDescending { r -> r.prioridad.nivel })
+                        if (lista.isEmpty()) ListaUiState.Vacio else ListaUiState.ConDatos(lista)
                     }
                 }
         }
@@ -59,14 +65,8 @@ class ListaViewModel(
 
     fun reintentar() = cargar()
 
-    fun simular(modo: ModoSimulacion) {
-        repositorio.modoSimulacion = modo
-        cargar()
-    }
-
-    fun cambiarFalloGuardado(activo: Boolean) {
-        repositorio.fallarGuardado = activo
-        _falloGuardado.update { activo }
+    fun sincronizar() {
+        viewModelScope.launch { repositorio.sincronizar() }
     }
 
     companion object {
