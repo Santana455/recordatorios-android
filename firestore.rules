@@ -1,0 +1,34 @@
+rules_version = '2';
+
+// Reglas de seguridad de Cloud Firestore - App Recordatorios (Actividad 4)
+// Estructura:  users/{uid}/reminders/{reminderId}      (ambiente prod)
+//              users_dev/{uid}/reminders/{reminderId}  (ambiente dev)
+// Cada cuenta SOLO puede leer y escribir sus propios recordatorios.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function esDueno(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function datosValidos(userId, reminderId) {
+      let d = request.resource.data;
+      return d.id == reminderId
+        && d.uid == userId
+        && d.titulo is string && d.titulo.size() > 0 && d.titulo.size() <= 60
+        && (d.descripcion == null || (d.descripcion is string && d.descripcion.size() <= 200))
+        && d.prioridad in ['ALTA', 'MEDIA', 'BAJA']
+        && d.estado in ['PENDIENTE', 'COMPLETADO', 'VENCIDO']
+        && d.actualizadoEn is int;
+    }
+
+    match /{raiz}/{userId}/reminders/{reminderId} {
+      allow read, delete: if (raiz == 'users' || raiz == 'users_dev') && esDueno(userId);
+      allow create, update: if (raiz == 'users' || raiz == 'users_dev')
+                            && esDueno(userId)
+                            && datosValidos(userId, reminderId);
+    }
+
+    // Todo lo demás queda bloqueado
+  }
+}

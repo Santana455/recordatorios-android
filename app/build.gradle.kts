@@ -3,17 +3,19 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    id("com.google.devtools.ksp")   // procesador de anotaciones para Room
+    id("com.google.devtools.ksp")             // procesador de anotaciones para Room
+    id("com.google.gms.google-services")      // Actividad 4: lee app/google-services.json (Firebase)
 }
 
-// ---------- Configuración externa (sin secretos en el código) ----------
-// Se lee desde local.properties (no se sube a Git). Ver local.properties.example
-val propiedadesLocales = Properties().apply {
-    val archivo = rootProject.file("local.properties")
+// ---------- Firma de la versión release (SIN secretos en el repositorio) ----------
+// Las credenciales se leen desde keystore.properties, que está en .gitignore.
+// Ver keystore.properties.example. Si el archivo no existe, la release se firma
+// desde Android Studio: Build > Generate Signed App Bundle or APK.
+val propiedadesFirma = Properties().apply {
+    val archivo = rootProject.file("keystore.properties")
     if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
-val apiBaseUrl: String = propiedadesLocales.getProperty("api.baseUrl", "https://api.recordatorios.example/")
-val usarServidorSimulado: String = propiedadesLocales.getProperty("api.usarServidorSimulado", "true")
+val hayFirmaConfigurada = propiedadesFirma.getProperty("storeFile") != null
 
 android {
     namespace = "com.example.recordatorios"
@@ -22,23 +24,55 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.recordatorios"
+        applicationId = "cl.juanneira.recordatorios"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
-        versionName = "3.0"
+        // Versión candidata que se entrega a los testers
+        versionCode = 4
+        versionName = "4.0.0-rc1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
 
-        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
-        buildConfigField("boolean", "USAR_SERVIDOR_SIMULADO", usarServidorSimulado)
+    // ---------- Ambientes separados de forma estable (Product Flavors) ----------
+    flavorDimensions += "ambiente"
+    productFlavors {
+        create("dev") {
+            dimension = "ambiente"
+            applicationIdSuffix = ".dev"                 // cl.juanneira.recordatorios.dev
+            versionNameSuffix = "-dev"
+            manifestPlaceholders["appLabel"] = "Recordatorios Dev"
+            buildConfigField("String", "AMBIENTE", "\"desarrollo\"")
+            buildConfigField("String", "COLECCION_USUARIOS", "\"users_dev\"")
+        }
+        create("prod") {
+            dimension = "ambiente"                       // cl.juanneira.recordatorios
+            manifestPlaceholders["appLabel"] = "Recordatorios"
+            buildConfigField("String", "AMBIENTE", "\"produccion\"")
+            buildConfigField("String", "COLECCION_USUARIOS", "\"users\"")
+        }
+    }
+
+    signingConfigs {
+        if (hayFirmaConfigurada) {
+            create("release") {
+                storeFile = file(propiedadesFirma.getProperty("storeFile"))
+                storePassword = propiedadesFirma.getProperty("storePassword")
+                keyAlias = propiedadesFirma.getProperty("keyAlias")
+                keyPassword = propiedadesFirma.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
+            isDebuggable = false
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+            }
+            if (hayFirmaConfigurada) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }
@@ -66,11 +100,10 @@ dependencies {
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
 
-    // Actividad 3: Retrofit + OkHttp (servicio remoto)
-    implementation("com.squareup.retrofit2:retrofit:3.0.0")
-    implementation("com.squareup.retrofit2:converter-gson:3.0.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+    // Actividad 4: Firebase (Authentication + Cloud Firestore)
+    implementation(platform("com.google.firebase:firebase-bom:34.19.0"))   // 34.x: compatible con Kotlin 2.2 del proyecto (35.x exige Kotlin 2.4)
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

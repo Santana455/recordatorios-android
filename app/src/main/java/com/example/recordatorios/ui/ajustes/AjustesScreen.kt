@@ -7,11 +7,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -27,7 +31,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.recordatorios.data.preferencias.Orden
 import com.example.recordatorios.data.preferencias.Tema
-import com.example.recordatorios.data.remote.ModoServidor
 import com.example.recordatorios.ui.componentes.SelectorOpciones
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,8 +43,28 @@ fun AjustesScreen(
     val hayConexion by viewModel.hayConexion.collectAsStateWithLifecycle()
     val estadoSync by viewModel.estadoSync.collectAsStateWithLifecycle()
     val pendientes by viewModel.pendientes.collectAsStateWithLifecycle()
-    val modoServidor by viewModel.modoServidor.collectAsStateWithLifecycle()
-    val registrosServidor by viewModel.registrosServidor.collectAsStateWithLifecycle()
+    val email by viewModel.email.collectAsStateWithLifecycle()
+    val uid by viewModel.uid.collectAsStateWithLifecycle()
+    val cierre by viewModel.cierre.collectAsStateWithLifecycle()
+    val prueba by viewModel.prueba.collectAsStateWithLifecycle()
+
+    // Confirmación: hay cambios que no se pudieron subir a la nube
+    (cierre as? EstadoCierre.ConfirmarPerdida)?.let { c ->
+        AlertDialog(
+            onDismissRequest = viewModel::cancelarCierreSesion,
+            title = { Text("Cambios sin sincronizar") },
+            text = {
+                Text("Hay ${c.pendientes} cambio(s) que todavía no llegan a la nube. " +
+                    "Si cierras sesión ahora, se borrarán de este teléfono y se perderán.")
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmarCierreSesion) { Text("Cerrar sesión igual") }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelarCierreSesion) { Text("Cancelar") }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -59,6 +82,25 @@ fun AjustesScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // ---------- Cuenta (Firebase Authentication) ----------
+            Seccion("Cuenta") {
+                Text("Sesión activa: $email")
+                SelectionContainer {
+                    Text("UID: $uid", style = MaterialTheme.typography.bodySmall)
+                }
+                Text(
+                    "Al cerrar sesión se suben los cambios pendientes y se borra la copia local " +
+                        "de esta cuenta en el teléfono.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Button(
+                    onClick = viewModel::solicitarCierreSesion,
+                    enabled = cierre !is EstadoCierre.Preparando
+                ) {
+                    Text(if (cierre is EstadoCierre.Preparando) "Sincronizando antes de salir..." else "Cerrar sesión")
+                }
+            }
+
             // ---------- Preferencias (DataStore) ----------
             Seccion("Preferencias (DataStore)") {
                 SelectorOpciones(
@@ -102,34 +144,47 @@ fun AjustesScreen(
                 }
             }
 
-            // ---------- Sincronización ----------
-            Seccion("Sincronización") {
+            // ---------- Sincronización con Firestore ----------
+            Seccion("Sincronización (Cloud Firestore)") {
                 Text("Conexión: " + if (hayConexion) "en línea" else "sin conexión")
                 Text("Operaciones pendientes: $pendientes")
                 Text("Último resultado: ${estadoSync.mensaje ?: "-"}")
-                Text("URL base: ${viewModel.urlBase}", style = MaterialTheme.typography.bodySmall)
+                Text("Ruta en la nube: ${viewModel.rutaNube}", style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = { viewModel.sincronizar() }, enabled = !estadoSync.enCurso) {
                     Text(if (estadoSync.enCurso) "Sincronizando..." else "Sincronizar ahora")
                 }
             }
 
-            // ---------- Servidor simulado ----------
-            if (viewModel.usaServidorSimulado) {
-                Seccion("Servidor simulado (pruebas)") {
-                    Text("Registros en el servidor: $registrosServidor")
-                    SelectorOpciones(
-                        titulo = "Respuesta del servidor",
-                        opciones = ModoServidor.entries,
-                        seleccionada = modoServidor,
-                        textoOpcion = { it.descripcion },
-                        onSeleccionar = { viewModel.cambiarModoServidor(it) },
-                        mostrarObligatorio = false
-                    )
-                    Text(
-                        "Para probar sin conexión, activa el modo avión del emulador.",
-                        style = MaterialTheme.typography.bodySmall
-                    )
+            // ---------- Prueba de autorización ----------
+            Seccion("Seguridad: acceso a otra cuenta") {
+                Text(
+                    "Intenta leer los recordatorios de otro uid directamente en Firestore " +
+                        "(sin pasar por la interfaz). Las reglas de seguridad deben rechazarlo.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                OutlinedTextField(
+                    value = prueba.uidAjeno,
+                    onValueChange = viewModel::cambiarUidAjeno,
+                    label = { Text("UID de otra cuenta") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedButton(
+                    onClick = viewModel::probarAccesoAjeno,
+                    enabled = !prueba.enCurso && prueba.uidAjeno.isNotBlank()
+                ) {
+                    Text(if (prueba.enCurso) "Probando..." else "Probar acceso a otra cuenta")
                 }
+                prueba.resultado?.let {
+                    Text("Resultado: $it", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            // ---------- Versión ----------
+            Seccion("Versión") {
+                Text("Versión: ${viewModel.version}")
+                Text("Variante: ${viewModel.variante}")
+                Text("Ambiente: ${viewModel.ambiente}")
             }
         }
     }

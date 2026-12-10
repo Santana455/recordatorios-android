@@ -15,3 +15,11 @@
 local.properties
 /entrega
 .kotlin
+
+# Actividad 4: firma de la release (nunca al repositorio)
+keystore.properties
+*.jks
+*.keystore
+/app/dev
+/app/prod
+/app/release

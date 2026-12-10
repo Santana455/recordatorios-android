@@ -1,50 +1,56 @@
 package com.example.recordatorios.data.local
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+/** Todas las consultas reciben el uid: cada cuenta solo ve sus propios registros. */
 @Dao
 interface RecordatorioDao {
 
     // ---------- Consultas observables (las usa la interfaz vía repositorio) ----------
 
-    /** Listado completo visible. Filtro por estado: oculta los completados si se pide. */
+    /** Listado visible de la cuenta. Filtro por estado: oculta los completados si se pide. */
     @Query(
         """
         SELECT * FROM recordatorios
-        WHERE eliminado = 0
+        WHERE uid = :uid AND eliminado = 0
           AND (:mostrarCompletados = 1 OR estado != 'COMPLETADO')
         """
     )
-    fun observarVisibles(mostrarCompletados: Boolean): Flow<List<RecordatorioEntity>>
+    fun observarVisibles(uid: String, mostrarCompletados: Boolean): Flow<List<RecordatorioEntity>>
 
     /** Filtro por prioridad ("ALTA", "MEDIA" o "BAJA"). */
-    @Query("SELECT * FROM recordatorios WHERE eliminado = 0 AND prioridad = :prioridad")
-    fun observarPorPrioridad(prioridad: String): Flow<List<RecordatorioEntity>>
+    @Query("SELECT * FROM recordatorios WHERE uid = :uid AND eliminado = 0 AND prioridad = :prioridad")
+    fun observarPorPrioridad(uid: String, prioridad: String): Flow<List<RecordatorioEntity>>
 
-    /** Un recordatorio por identificador local. */
-    @Query("SELECT * FROM recordatorios WHERE id = :id AND eliminado = 0")
-    fun observarPorId(id: Int): Flow<RecordatorioEntity?>
+    /** Un recordatorio por identificador local (solo si pertenece a la cuenta). */
+    @Query("SELECT * FROM recordatorios WHERE id = :id AND uid = :uid AND eliminado = 0")
+    fun observarPorId(id: Int, uid: String): Flow<RecordatorioEntity?>
 
-    @Query("SELECT COUNT(*) FROM recordatorios WHERE estadoSync != 'SINCRONIZADO'")
-    fun observarCantidadPendientes(): Flow<Int>
+    @Query("SELECT COUNT(*) FROM recordatorios WHERE uid = :uid AND estadoSync != 'SINCRONIZADO'")
+    fun observarCantidadPendientes(uid: String): Flow<Int>
 
     // ---------- Consultas puntuales (las usa el repositorio) ----------
 
-    @Query("SELECT * FROM recordatorios WHERE id = :id")
-    suspend fun obtenerPorId(id: Int): RecordatorioEntity?
+    @Query("SELECT * FROM recordatorios WHERE id = :id AND uid = :uid")
+    suspend fun obtenerPorId(id: Int, uid: String): RecordatorioEntity?
 
     @Query("SELECT * FROM recordatorios WHERE uuid = :uuid LIMIT 1")
     suspend fun obtenerPorUuid(uuid: String): RecordatorioEntity?
 
-    /** Operaciones que todavía no confirma el servidor (pendientes o con error). */
-    @Query("SELECT * FROM recordatorios WHERE estadoSync != 'SINCRONIZADO' ORDER BY actualizadoEn")
-    suspend fun obtenerPendientes(): List<RecordatorioEntity>
+    @Query("SELECT * FROM recordatorios WHERE uid = :uid")
+    suspend fun obtenerTodos(uid: String): List<RecordatorioEntity>
+
+    /** Operaciones que todavía no confirma la nube (pendientes o con error). */
+    @Query("SELECT * FROM recordatorios WHERE uid = :uid AND estadoSync != 'SINCRONIZADO' ORDER BY actualizadoEn")
+    suspend fun obtenerPendientes(uid: String): List<RecordatorioEntity>
+
+    @Query("SELECT COUNT(*) FROM recordatorios WHERE uid = :uid AND estadoSync != 'SINCRONIZADO'")
+    suspend fun contarPendientes(uid: String): Int
 
     // ---------- Escritura ----------
 
@@ -54,13 +60,9 @@ interface RecordatorioDao {
     @Update
     suspend fun actualizar(recordatorio: RecordatorioEntity)
 
-    @Delete
-    suspend fun eliminar(recordatorio: RecordatorioEntity)
-
     /**
      * Cambia solo los datos de sincronización, y SOLO si el registro no fue
      * modificado mientras se enviaba (misma versión "actualizadoEn").
-     * Devuelve 0 si el usuario lo editó entretanto: queda pendiente para el próximo envío.
      */
     @Query(
         """
@@ -73,4 +75,11 @@ interface RecordatorioDao {
 
     @Query("DELETE FROM recordatorios WHERE id = :id AND actualizadoEn = :version")
     suspend fun eliminarSiNoCambio(id: Int, version: Long): Int
+
+    @Query("DELETE FROM recordatorios WHERE id = :id")
+    suspend fun eliminarDefinitivo(id: Int)
+
+    /** Al cerrar sesión: borra la copia local de esa cuenta en este teléfono. */
+    @Query("DELETE FROM recordatorios WHERE uid = :uid")
+    suspend fun borrarDeUsuario(uid: String): Int
 }

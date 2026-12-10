@@ -1,10 +1,8 @@
-## Archivo de EJEMPLO. Copia estas líneas al final de tu local.properties
-## (local.properties no se sube a Git; este ejemplo sí).
-## No pongas aquí contraseñas ni tokens reales.
+## Archivo de EJEMPLO. local.properties lo crea Android Studio y NO se sube a Git.
+## Solo necesita la ruta del SDK de Android:
+sdk.dir=/Users/TU_USUARIO/Library/Android/sdk
 
-# URL base del servicio de recordatorios (debe terminar en "/")
-api.baseUrl=https://api.recordatorios.example/
-
-# true  = usa el servidor simulado incluido en la app (no necesita internet real)
-# false = envía las peticiones a la URL de arriba (servidor real)
-api.usarServidorSimulado=true
+## Actividad 4: la configuración de Firebase está en app/google-services.json
+## (se descarga desde la consola de Firebase). No contiene contraseñas:
+## el acceso a los datos lo controlan Firebase Authentication y las reglas de Firestore.
+## La firma de la release se configura en keystore.properties (ver keystore.properties.example).

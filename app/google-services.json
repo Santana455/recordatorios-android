@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "260366622394",
+    "project_id": "recordatorios-juan",
+    "storage_bucket": "recordatorios-juan.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:260366622394:android:b4a94b3522b562c7e5ac83",
+        "android_client_info": {
+          "package_name": "cl.juanneira.recordatorios"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKeX6QvSB-9sFZZFWriDXy9xzXW-R9NgI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:260366622394:android:587bc3e6d30c0ee1e5ac83",
+        "android_client_info": {
+          "package_name": "cl.juanneira.recordatorios.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKeX6QvSB-9sFZZFWriDXy9xzXW-R9NgI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

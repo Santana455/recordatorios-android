@@ -1,7 +1,7 @@
 package com.example.recordatorios.data
 
 import com.example.recordatorios.data.local.RecordatorioEntity
-import com.example.recordatorios.data.remote.RecordatorioDto
+import com.example.recordatorios.data.remote.RecordatorioRemoto
 import com.example.recordatorios.model.Categoria
 import com.example.recordatorios.model.EstadoRecordatorio
 import com.example.recordatorios.model.EstadoSync
@@ -10,7 +10,7 @@ import com.example.recordatorios.model.Recordatorio
 
 // =====================================================================
 // Mapeos explícitos entre capas:
-//   DTO (Retrofit)  <->  Entidad (Room)  ->  Modelo de dominio (UI)
+//   Remoto (Firestore)  <->  Entidad (Room)  ->  Modelo de dominio (UI)
 // =====================================================================
 
 // ---------- Prioridad ----------
@@ -54,13 +54,14 @@ fun RecordatorioEntity.aDominio(): Recordatorio = Recordatorio(
     ultimoErrorSync = ultimoError
 )
 
-// ---------- Entidad (Room) -> DTO (Retrofit) ----------
-fun RecordatorioEntity.aDto(): RecordatorioDto = RecordatorioDto(
+// ---------- Entidad (Room) -> Remoto (Firestore) ----------
+fun RecordatorioEntity.aRemoto(): RecordatorioRemoto = RecordatorioRemoto(
     id = uuid,
+    uid = uid,
     titulo = titulo,
     descripcion = descripcion,
     categoriaId = categoriaId,
-    categoria = categoriaNombre,
+    categoriaNombre = categoriaNombre,
     prioridad = prioridad,
     estado = estado,
     diasAtraso = diasAtraso,
@@ -68,14 +69,15 @@ fun RecordatorioEntity.aDto(): RecordatorioDto = RecordatorioDto(
     actualizadoEn = actualizadoEn
 )
 
-// ---------- DTO (Retrofit) -> Entidad (Room) ----------
-fun RecordatorioDto.aEntidad(idLocal: Int = 0): RecordatorioEntity = RecordatorioEntity(
+// ---------- Remoto (Firestore) -> Entidad (Room) ----------
+fun RecordatorioRemoto.aEntidad(uidCuenta: String, idLocal: Int = 0): RecordatorioEntity = RecordatorioEntity(
     id = idLocal,
     uuid = id,
+    uid = uidCuenta,
     titulo = titulo,
     descripcion = descripcion,
     categoriaId = categoriaId,
-    categoriaNombre = categoria,
+    categoriaNombre = categoriaNombre,
     prioridad = prioridad.uppercase(),
     estado = estado.uppercase(),
     diasAtraso = diasAtraso,

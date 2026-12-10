@@ -2,7 +2,7 @@ package com.example.recordatorios.model
 
 // =====================================================================
 // MODELOS DE DOMINIO: los usa la interfaz y los ViewModel.
-// No dependen de Room (entidades) ni de Retrofit (DTO).
+// No dependen de Room (entidades) ni de Firebase (modelo remoto).
 // =====================================================================
 
 // ---------- Prioridad (sealed class) ----------

@@ -2,24 +2,31 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Actividad 3: acceso a internet y lectura del estado de la red (modo offline) -->
+    <!-- Acceso a internet (Firebase) y lectura del estado de la red (modo offline) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!--
+        Actividad 4 - protección local:
+        allowBackup="false" evita que la base local (recordatorios de la cuenta)
+        se copie en respaldos del dispositivo.
+        El nombre visible cambia según el ambiente (appLabel viene del Product Flavor).
+    -->
     <application
         android:name=".RecordatoriosApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Recordatorios">
+        android:theme="@style/Theme.Recordatorios"
+        tools:targetApi="31">
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
+            android:label="${appLabel}"
             android:theme="@style/Theme.Recordatorios"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

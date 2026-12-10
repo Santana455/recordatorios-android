@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [RecordatorioEntity::class],
-    version = 1,
+    version = 2,            // v2 (Actividad 4): columna uid para asociar cada registro a una cuenta
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -25,7 +25,11 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "recordatorios.db"
-                ).build().also { instancia = it }
+                )
+                    // Los datos de la v1 no tenían dueño (uid): se descartan y la nube
+                    // vuelve a llenar Room al iniciar sesión.
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build().also { instancia = it }
             }
     }
 }

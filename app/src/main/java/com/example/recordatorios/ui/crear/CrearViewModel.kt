@@ -102,7 +102,8 @@ class CrearViewModel(
 
     fun guardar() {
         val actual = _uiState.value
-        if (actual.enviando) return
+        // Evita doble envío: si ya se está guardando (o ya se guardó), un segundo toque no hace nada
+        if (actual.enviando || actual.guardadoExitoso) return
 
         _uiState.update {
             it.copy(
@@ -118,8 +119,10 @@ class CrearViewModel(
         }
         if (!_uiState.value.esValido) return
 
+        // Se marca "enviando" ANTES de lanzar la corrutina (de forma síncrona),
+        // así un doble toque rápido no crea dos registros
+        _uiState.update { it.copy(enviando = true, errorGeneral = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(enviando = true, errorGeneral = null) }
             try {
                 // Local-first: se guarda en Room al instante; la sincronización ocurre después
                 val titulo = actual.titulo.trim()
@@ -129,7 +132,7 @@ class CrearViewModel(
                 } else {
                     repositorio.crear(titulo, descripcion, actual.categoria!!, actual.prioridad!!)
                 }
-                _uiState.update { it.copy(enviando = false, guardadoExitoso = true) }
+                _uiState.update { it.copy(guardadoExitoso = true) }   // sigue "enviando" hasta salir de la pantalla
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

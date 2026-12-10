@@ -5,21 +5,24 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Esquema de la tabla "recordatorios" en Room.
+ * Esquema de la tabla "recordatorios" en Room (fuente local de la interfaz).
  *
- * - id: identificador local estable (lo usa la navegación "detalle/{id}").
- * - uuid: identificador global que también usa el servidor. Es único:
- *   la misma operación enviada dos veces nunca crea dos registros.
+ * - id: identificador local (lo usa la navegación "detalle/{id}").
+ * - uuid: identificador ESTABLE compartido con Firestore (= id del documento).
+ *   La misma operación enviada dos veces modifica el mismo documento, nunca crea una copia.
+ * - uid: cuenta dueña del registro. Todas las consultas filtran por uid, así una
+ *   cuenta nunca ve en pantalla los datos de otra que usó el mismo teléfono.
  * - estadoSync / intentosSync / ultimoError: control de sincronización.
- * - eliminado: borrado lógico hasta que el servidor confirme la eliminación.
+ * - eliminado: borrado lógico hasta que la nube confirme la eliminación.
  */
 @Entity(
     tableName = "recordatorios",
-    indices = [Index(value = ["uuid"], unique = true)]
+    indices = [Index(value = ["uuid"], unique = true), Index(value = ["uid"])]
 )
 data class RecordatorioEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val uuid: String,
+    val uid: String,
     val titulo: String,
     val descripcion: String?,
     val categoriaId: Int,
